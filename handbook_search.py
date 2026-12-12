@@ -67,7 +67,32 @@ def search(question: str) -> List[dict]:
     with rule_id, title, text and source (from the passage's metadata), and score: how close it is,
     from 0 to 1, which is 1 minus the cosine distance Chroma returns.
     """
-    raise NotImplementedError("Module 2: fill in search()")
+    # Step 4 – embed the question
+    query_vector = embed_question(question)
+    
+    # Step 5 – query the Chroma collection
+    collection = open_collection()
+    results = collection.query(query_embeddings=[query_vector], n_results=TOP_K)
+    
+    # Step 6 – extract the first (and only) query's results
+    ids = results["ids"][0]
+    distances = results["distances"][0]
+    metadatas = results["metadatas"][0]
+    
+    # Step 7 – build passage dicts with scores
+    passages = []
+    for rule_id, distance, meta in zip(ids, distances, metadatas):
+        score = max(0.0, min(1.0, 1.0 - distance))
+        passages.append({
+            "rule_id": meta["rule_id"],
+            "title": meta["title"],
+            "text": meta["text"],
+            "source": meta["source"],
+            "score": score
+        })
+    
+    # Step 8 – return the passages
+    return passages
 
 
 def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
@@ -76,4 +101,19 @@ def found_rule_ids(reply: str, passages: List[dict]) -> List[str]:
     A rule ID the search didn't find (for example a made-up FIN-099) is never in the list, so the desk
     never shows it as a source.
     """
-    raise NotImplementedError("Module 2: fill in found_rule_ids()")
+    # Step 9 – extract rule IDs from the reply
+    mentioned_ids = RULE_ID.findall(reply)
+    
+    # Step 10 – build a set of IDs the search found
+    found_set = {p["rule_id"] for p in passages}
+    
+    # Step 11 – filter to keep only found IDs, preserving order and deduplicating
+    seen = set()
+    result = []
+    for rule_id in mentioned_ids:
+        if rule_id in found_set and rule_id not in seen:
+            result.append(rule_id)
+            seen.add(rule_id)
+    
+    # Step 12 – return the filtered list
+    return result
