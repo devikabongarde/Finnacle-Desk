@@ -35,11 +35,11 @@ Some answers come from what **you** built, and some from the full FinnacleDesk y
 
 For each question, write two or three sentences in your own words, with one real number or file name from your build.
 
-1.
-2.
-3.
-4.
-5.
-6.
-7.
-8.
+1. Module 1: The ui sends the msgs to the main.py which passes them to the handler which calls the gemini _client.py to get  response and then sends it back. the gemini client was built by me . Keeping things seperate makes the code easier to manage, test and modify    
+2. 
+3. 
+4. Module 1: I added retries using tenacity. it tries 3 times, waiting 1 second and then 2 seconds between attempts. if all fail, it returns a friendly error message instead of crashing. i tested this by turning off wi-fi.
+5. Module 1: only the employee's question and system instruction go to gemini. no personal details, employee id or api keys are sent. the employee id comes from the server session, and api keys are stored in .env.
+6. 
+7. Module 1: one test call used 82 tokens (44 input and 38 output) and took 0.74 seconds. the langsmith tracks token usage and cost for each call. the token counts come directly from gemini's usage metadata.
+8. Module 1: i built call_gemini() in gemini_client.py, including the api call, retry logic and token tracking. the rest was provided. i used kiro to help generate the code, reviewed it against the checklist and verified that all 7 checks and 6 pytest tests passed before committing.
