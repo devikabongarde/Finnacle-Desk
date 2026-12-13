@@ -5,6 +5,7 @@ the tool's name, its description (the docstring) and its inputs (the parameters)
 so write the description for the model: what the tool returns, and in what format.
 """
 
+import csv
 import json
 import logging
 from typing import Annotated
@@ -34,6 +35,11 @@ class SearchHandbookInput(BaseModel):
     question: str = Field(min_length=1, max_length=500)
 
 
+class GetMyExpenseClaimsInput(BaseModel):
+    """The checked input of get_my_expense_claims: no fields (the tool takes no input)."""
+    pass
+
+
 @mcp.tool()
 def search_handbook(
     question: Annotated[str, Field(min_length=1, max_length=500,
@@ -52,3 +58,32 @@ def search_handbook(
 
 
 # Module 3a: add the get_my_expense_claims tool below this line.
+
+@mcp.tool()
+def get_my_expense_claims(ctx: Context) -> str:
+    """Get the calling employee's own expense claims.
+    
+    Takes no input. Returns a JSON list of the employee's claims, newest first.
+    Each claim has: claim_id, employee_id, expense_date (YYYY-MM-DD), vendor, 
+    category, amount (rupees), status, decided_by, submitted_on (YYYY-MM-DD).
+    """
+    # Step 5 – get asker_id from meta and validate
+    asker_id = getattr(ctx.request_context.meta, "asker_id", None)
+    if asker_id is None:
+        raise ValueError("No asker_id in request metadata")
+    
+    # Step 6 – read and filter the CSV
+    claims = []
+    csv_path = "data/expense_claims.csv"
+    with open(csv_path, "r", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            if row["employee_id"] == asker_id:
+                claims.append(row)
+    
+    # Step 7 – sort newest first
+    claims.sort(key=lambda c: (c["expense_date"], c["claim_id"]), reverse=True)
+    
+    # Step 8 – log and return JSON
+    logger.info("get_my_expense_claims called by %s", asker_id)
+    return json.dumps(claims, ensure_ascii=False)
